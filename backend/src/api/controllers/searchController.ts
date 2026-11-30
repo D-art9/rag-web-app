@@ -5,7 +5,8 @@ export const searchController = {
     // FIX: Actually delegates to the real vector search instead of returning empty []
     handleSearch: async (req: Request, res: Response) => {
         try {
-            const query = (req.body.query || req.query.query) as string | undefined;
+            const rawQuery = req.body?.query ?? req.query.query;
+            const query = typeof rawQuery === 'string' ? rawQuery.slice(0, 500) : undefined;
 
             if (!query) {
                 return res.status(400).json({ error: 'Search query is required' });
@@ -17,8 +18,7 @@ export const searchController = {
         } catch (error: any) {
             console.error('Search Controller Error:', error);
             res.status(500).json({
-                message: 'Error searching documents',
-                error: error.message
+                message: 'Error searching documents'
             });
         }
     }

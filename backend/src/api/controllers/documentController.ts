@@ -9,10 +9,14 @@ import crypto from 'crypto';
 
 export const uploadDocument = async (req: Request, res: Response) => {
     try {
-        const { url } = req.body;
-        if (!url) {
-            return res.status(400).json({ message: 'URL is required' });
+        const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+        // Only accept YouTube links, then rebuild a canonical URL from the 11-char video ID
+        // so arbitrary URLs never reach the transcript extractor.
+        const idMatch = rawUrl.match(/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|v\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+        if (!idMatch) {
+            return res.status(400).json({ message: 'Please provide a valid YouTube video URL.' });
         }
+        const url = `https://www.youtube.com/watch?v=${idMatch[1]}`;
 
         console.log(`[CONTROLLER] Received upload request for: ${url}`);
         
@@ -29,11 +33,7 @@ export const uploadDocument = async (req: Request, res: Response) => {
         res.status(202).json({ taskId });
     } catch (error: any) {
         console.error('Upload Controller Error:', error);
-        const detailedError = error.message || 'Unknown server error';
-        res.status(500).json({
-            message: detailedError,
-            error: detailedError
-        });
+        res.status(500).json({ message: 'Failed to start video analysis.' });
     }
 };
 
@@ -46,7 +46,7 @@ export const getDocuments = async (req: Request, res: Response) => {
 
         res.status(200).json({ documents });
     } catch (error) {
-        res.status(500).json({ message: 'Error retrieving documents', error });
+        res.status(500).json({ message: 'Error retrieving documents' });
     }
 };
 
@@ -66,7 +66,7 @@ export const getDocument = async (req: Request, res: Response) => {
 
         res.status(200).json({ document });
     } catch (error) {
-        res.status(500).json({ message: 'Error retrieving document', error });
+        res.status(500).json({ message: 'Error retrieving document' });
     }
 };
 
@@ -91,7 +91,7 @@ export const deleteDocument = async (req: Request, res: Response) => {
         console.log(`[CONTROLLER] ✓ Document ${id} deleted from MongoDB and vector store`);
         res.status(204).send();
     } catch (error) {
-        res.status(500).json({ message: 'Error deleting document', error });
+        res.status(500).json({ message: 'Error deleting document' });
     }
 };
 
@@ -114,6 +114,6 @@ export const getDocumentNews = async (req: Request, res: Response) => {
 
         res.status(200).json({ category, articles });
     } catch (error) {
-        res.status(500).json({ message: 'Error retrieving news for document', error });
+        res.status(500).json({ message: 'Error retrieving news for document' });
     }
 };

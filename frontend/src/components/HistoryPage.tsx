@@ -41,8 +41,11 @@ const HistoryPage: React.FC<HistoryPageProps> = ({ onSelectVideo }) => {
         try {
             await axios.delete(`${API_BASE_URL}/documents/${id}`);
             setDocuments(prev => prev.filter(d => d._id !== id));
-        } catch (err) {
+        } catch (err: any) {
             console.error('[DELETE_FAILED]', err);
+            if (err?.response?.status === 403) {
+                window.alert('Deleting videos is disabled on the public demo.');
+            }
         }
     };
 

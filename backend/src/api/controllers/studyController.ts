@@ -23,12 +23,13 @@ export const studyController = {
 
     chat: async (req: Request, res: Response, next: NextFunction) => {
         try {
-            const { history, message } = req.body;
+            const message = typeof req.body?.message === 'string' ? req.body.message.slice(0, 4000) : '';
+            const history = Array.isArray(req.body?.history) ? req.body.history.slice(-20) : [];
             if (!message) {
                 return res.status(400).json({ error: 'Message is required' });
             }
 
-            const response = await geminiService.chat(history || [], message);
+            const response = await geminiService.chat(history, message);
             res.json({ answer: response });
         } catch (error) {
             next(error);

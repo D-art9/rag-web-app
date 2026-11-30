@@ -9,7 +9,7 @@ import videoRoutes from './api/routes/videos';
 import contactRoutes from './api/routes/contact';
 import studyRoutes from './api/routes/study';
 import { errorHandler } from './api/middlewares/errorHandler';
-import { globalLimiter, strictLimiter } from './api/middlewares/rateLimiter';
+import { globalLimiter, strictLimiter, contactLimiter } from './api/middlewares/rateLimiter';
 import { connectDB } from './config/database';
 import { connectToVectorDB } from './vectordb/client';
 
@@ -38,9 +38,9 @@ app.use(cors({
         ? (process.env.FRONTEND_URL || '*')
         : '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
+    allowedHeaders: ['Content-Type', 'Authorization', 'x-admin-token']
 }));
-app.use(bodyParser.json());
+app.use(bodyParser.json({ limit: '2mb' }));
 
 // Apply Global Rate Limiter
 app.use(globalLimiter);
@@ -61,10 +61,10 @@ app.get('/', (req, res) => {
 // Routes — apply strict limiter to AI-heavy routes
 app.use('/api/chat', strictLimiter, chatRoutes);
 app.use('/api/documents', strictLimiter, documentRoutes);
-app.use('/api/search', searchRoutes);
+app.use('/api/search', strictLimiter, searchRoutes);
 app.use('/api/videos', videoRoutes);
-app.use('/api/contact', contactRoutes);
-app.use('/api/study', studyRoutes);
+app.use('/api/contact', contactLimiter, contactRoutes);
+app.use('/api/study', strictLimiter, studyRoutes);
 
 // Error handling middleware (must be last)
 app.use(errorHandler);

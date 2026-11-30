@@ -2,10 +2,10 @@
  * RAG Pipeline Configuration
  */
 export const RAGConfig = {
-    // Threshold for retrieval confidence (0.0 to 1.0)
-    // all-MiniLM-L6-v2 produces mean scores of 0.37–0.41 on matched content.
-    // 0.08 ensures we catch relevant content while rejecting totally unrelated queries.
-    confidenceThreshold: 0.08,
+    // Confidence gate: if the best-matching chunk's cosine similarity is below this,
+    // the LLM is never called and the fallback message is returned instead
+    // (prevents answers that aren't grounded in the video). Tune with RAG_CONFIDENCE_THRESHOLD.
+    confidenceThreshold: Number(process.env.RAG_CONFIDENCE_THRESHOLD) || 0.35,
 
     // Fallback response when no relevant content is found
     fallbackMessage: "I couldn't find relevant information about that in this video.",

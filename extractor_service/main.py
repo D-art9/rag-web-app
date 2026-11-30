@@ -110,7 +110,7 @@ async def extract_video(request: VideoRequest):
                     for fmt in en_subs:
                         if fmt.get('ext') == 'json3':
                             import requests
-                            resp = requests.get(fmt['url'])
+                            resp = requests.get(fmt['url'], timeout=30)
                             if resp.status_code == 200:
                                 data = resp.json()
                                 text = " ".join([s.get('utf8', '') for e in data.get('events', []) for s in e.get('segs', [{}])])

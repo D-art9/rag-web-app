@@ -12,8 +12,8 @@ export const ragPipeline = {
             // 1. Retrieve relevant chunks (Search increased to 10 in documentService)
             const chunks = await retriever.retrieve(question, contextId);
 
-            if (chunks.length === 0) {
-                console.log(`[RAG] No context found for query. Returning fallback.`);
+            if (chunks.length === 0 || chunks[0].score < RAGConfig.confidenceThreshold) {
+                console.log(`[RAG] No confident context (top score ${chunks[0]?.score?.toFixed(3) ?? 'n/a'}). Returning fallback.`);
                 return {
                     answer: RAGConfig.fallbackMessage || "No context found for that query.",
                     sources: []
@@ -80,6 +80,13 @@ SYSTEM_ARCHITECT_RESPONSE_v2.1:`;
     processStream: async (question: string, contextId: string, onChunk: (chunk: string) => void): Promise<{ sources: string[] }> => {
         try {
             const chunks = await retriever.retrieve(question, contextId);
+
+            // Confidence gate (same rule as the non-streaming path)
+            if (chunks.length === 0 || chunks[0].score < RAGConfig.confidenceThreshold) {
+                onChunk(RAGConfig.fallbackMessage);
+                return { sources: [] };
+            }
+
             const contextText = chunks
                 .map((c, i) => {
                     const prefix = c.content.includes('[VISUAL_CONTEXT_METADATA]') ? `--- [VISUAL_METADATA] ---` : `--- [AUDIO_SEGMENT_${i+1}] ---`;

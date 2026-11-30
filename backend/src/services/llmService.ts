@@ -17,11 +17,13 @@ export const llmService = {
                 messages: [{ role: 'user', content: prompt }], // GPT-3.5-Turbo expects messages
                 max_tokens: llmConfig.maxTokens,
                 temperature: llmConfig.temperature,
+                ...(llmConfig.model.startsWith('openai/gpt-oss') ? { reasoning_effort: 'low' } : {}),
             }, {
                 headers: {
                     'Authorization': `Bearer ${llmConfig.apiKey}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                timeout: 60000,
             });
 
             // Supporting standard OpenAI chat completion structure

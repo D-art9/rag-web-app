@@ -17,3 +17,12 @@ export const strictLimiter = rateLimit({
     standardHeaders: true,
     legacyHeaders: false,
 });
+
+// Contact form: forwards to Telegram, so keep it tight to prevent spam.
+export const contactLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    message: { error: 'Too many messages, please try again later.' },
+    standardHeaders: true,
+    legacyHeaders: false,
+});

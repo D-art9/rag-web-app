@@ -9,9 +9,9 @@ const router = express.Router();
  * Performs a global semantic search across all indexed videos.
  */
 router.get('/', async (req, res) => {
-    const { q } = req.query;
+    const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 500) : '';
 
-    if (!q || typeof q !== 'string') {
+    if (!q.trim()) {
         return res.status(400).json({ error: 'Search query "q" is required.' });
     }
 

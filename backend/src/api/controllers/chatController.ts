@@ -1,6 +1,8 @@
 import { Request, Response } from 'express';
 import { ragPipeline } from '../../rag/pipeline';
 
+const MAX_MESSAGE_CHARS = 2000;
+
 export const chatController = {
     /**
      * Handles incoming chat messages by delegating to the RAG pipeline.
@@ -8,9 +10,11 @@ export const chatController = {
      */
     sendMessage: async (req: Request, res: Response) => {
         try {
-            const { message, videoId } = req.body;
+            const message = typeof req.body?.message === 'string' ? req.body.message.slice(0, MAX_MESSAGE_CHARS) : '';
+            // Coerce to string: a JSON object here (e.g. {"$ne": null}) would become a MongoDB operator.
+            const videoId = typeof req.body?.videoId === 'string' ? req.body.videoId : undefined;
 
-            if (!message) {
+            if (!message.trim()) {
                 return res.status(400).json({ error: 'Message is required' });
             }
 
@@ -26,8 +30,7 @@ export const chatController = {
         } catch (error: any) {
             console.error('Chat Controller Error:', error);
             res.status(500).json({
-                message: 'Error processing chat message',
-                error: error.message
+                message: 'Error processing chat message'
             });
         }
     },
@@ -37,8 +40,10 @@ export const chatController = {
      */
     streamMessage: async (req: Request, res: Response) => {
         try {
-            const { message, videoId } = req.body;
-            if (!message) return res.status(400).json({ error: 'Message is required' });
+            const message = typeof req.body?.message === 'string' ? req.body.message.slice(0, MAX_MESSAGE_CHARS) : '';
+            // Coerce to string: a JSON object here (e.g. {"$ne": null}) would become a MongoDB operator.
+            const videoId = typeof req.body?.videoId === 'string' ? req.body.videoId : undefined;
+            if (!message.trim()) return res.status(400).json({ error: 'Message is required' });
 
             // Set SSE Headers
             res.setHeader('Content-Type', 'text/event-stream');
@@ -58,7 +63,7 @@ export const chatController = {
 
         } catch (error: any) {
             console.error('Streaming Controller Error:', error);
-            res.write(`data: ${JSON.stringify({ error: error.message })}\n\n`);
+            res.write(`data: ${JSON.stringify({ error: 'Failed to generate a response.' })}\n\n`);
             res.end();
         }
     },
@@ -69,8 +74,7 @@ export const chatController = {
             res.status(200).json({ history: [] });
         } catch (error: any) {
             res.status(500).json({
-                message: 'Error retrieving chat history',
-                error: error.message
+                message: 'Error retrieving chat history'
             });
         }
     }

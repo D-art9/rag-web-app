@@ -4,9 +4,10 @@ import axios from 'axios';
 const router = express.Router();
 
 router.post('/', async (req, res) => {
-    const { name, message } = req.body;
+    const name = typeof req.body?.name === 'string' ? req.body.name.slice(0, 100) : '';
+    const message = typeof req.body?.message === 'string' ? req.body.message.slice(0, 2000) : '';
 
-    if (!message) {
+    if (!message.trim()) {
         return res.status(400).json({ error: 'Message is required' });
     }
 
@@ -19,17 +20,16 @@ router.post('/', async (req, res) => {
     }
 
     const text = `
-📩 *New Contact Message*
-👤 *From:* ${name || 'Anonymous'}
-📝 *Message:*
+📩 New Contact Message
+👤 From: ${name || 'Anonymous'}
+📝 Message:
 ${message}
     `;
 
     try {
         await axios.post(`https://api.telegram.org/bot${token}/sendMessage`, {
             chat_id: chatId,
-            text: text,
-            parse_mode: 'Markdown'
+            text: text  // plain text: user input can't inject Telegram markup or break formatting
         });
 
         res.status(200).json({ success: true, message: 'Message sent to Telegram' });

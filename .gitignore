@@ -38,3 +38,7 @@ vector_store.json
 
 # Temporary subtitle/transcript files
 *.vtt
+
+# Downloaded tool binaries
+*.exe
+!.env.example
